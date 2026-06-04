@@ -1,0 +1,255 @@
+
+<style>
+  h2.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+  .wrapper { padding: 1.5rem 0; }
+  .section { margin-bottom: 2rem; }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; }
+  .board-name-row { display: flex; gap: 10px; align-items: center; margin-bottom: 1.5rem; }
+  .board-name-row input { flex: 1; }
+  .groups { display: flex; flex-direction: column; gap: 10px; }
+  .group-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; }
+  .group-header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; user-select: none; }
+  .group-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .group-label { font-weight: 500; font-size: 14px; flex: 1; }
+  .group-count { font-size: 12px; color: var(--color-text-secondary); }
+  .group-items { border-top: 0.5px solid var(--color-border-tertiary); }
+  .item-row { display: flex; align-items: center; gap: 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 13px; }
+  .item-row:last-child { border-bottom: none; }
+  .item-name { padding: 8px 14px; flex: 1; color: var(--color-text-primary); }
+  .item-status { padding: 8px 10px; width: 110px; flex-shrink: 0; }
+  .item-owner { padding: 8px 10px; width: 100px; flex-shrink: 0; color: var(--color-text-secondary); font-size: 12px; }
+  .item-date { padding: 8px 10px; width: 90px; flex-shrink: 0; color: var(--color-text-secondary); font-size: 12px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+  .badge-todo { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+  .badge-progress { background: #FFF3CD; color: #7A5200; }
+  .badge-done { background: #D4EDDA; color: #155724; }
+  .badge-blocked { background: #FDECEA; color: #6B1A1A; }
+  .col-header { display: flex; align-items: center; gap: 0; border-bottom: 0.5px solid var(--color-border-secondary); font-size: 11px; font-weight: 500; color: var(--color-text-secondary); background: var(--color-background-secondary); }
+  .col-header-name { padding: 6px 14px; flex: 1; }
+  .col-header-status { padding: 6px 10px; width: 110px; flex-shrink: 0; }
+  .col-header-owner { padding: 6px 10px; width: 100px; flex-shrink: 0; }
+  .col-header-date { padding: 6px 10px; width: 90px; flex-shrink: 0; }
+  .btn-primary { background: #0F6E56; color: white; border: none; padding: 9px 20px; border-radius: var(--border-radius-md); font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .btn-primary:hover { background: #0a5240; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .status-area { margin-top: 1rem; padding: 12px 16px; border-radius: var(--border-radius-md); font-size: 14px; display: none; }
+  .status-success { background: #D4EDDA; color: #155724; display: flex; align-items: center; gap: 8px; }
+  .status-error { background: #FDECEA; color: #6B1A1A; display: flex; align-items: center; gap: 8px; }
+  .status-loading { background: var(--color-background-secondary); color: var(--color-text-secondary); display: flex; align-items: center; gap: 8px; }
+  .chevron { transition: transform 0.2s; font-size: 14px; }
+  .collapsed .chevron { transform: rotate(-90deg); }
+  a.board-link { color: #0F6E56; font-weight: 500; text-decoration: none; }
+  a.board-link:hover { text-decoration: underline; }
+</style>
+
+<div class="wrapper">
+  <h2 class="sr-only">monday.com enterprise account launch board creator</h2>
+
+  <div class="section">
+    <div class="section-title">Board name</div>
+    <div class="board-name-row">
+      <input type="text" id="boardName" value="[Client Name] — Enterprise Launch" style="font-size:15px;" />
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Board preview</div>
+    <div class="groups" id="groupsContainer"></div>
+  </div>
+
+  <button class="btn-primary" id="createBtn" onclick="createBoard()">
+    <i class="ti ti-brand-monday" aria-hidden="true"></i> Create board in monday.com ↗
+  </button>
+
+  <div class="status-area" id="statusArea"></div>
+</div>
+
+<script>
+const GROUPS = [
+  {
+    label: "Agenda & meeting actions",
+    color: "#378ADD",
+    items: [
+      { name: "Meeting purpose & introductions", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Client overview & stakeholder mapping", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "TAS operations — scope & escalation protocols", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Data import — confirm requirements & schedule", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Communication & launch strategy", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "HR desktop audit — review engagement model", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "WHS audit process & indicative dates", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Confirm action items & next meeting", status: "To do", owner: "[Owner]", date: "TBC" },
+    ]
+  },
+  {
+    label: "Project timeline milestones",
+    color: "#639922",
+    items: [
+      { name: "Kick-off meeting", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Data import finalisation", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "HR desktop audit complete", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "WHS on-site audit complete", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Staff communication & launch", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Post-launch review meeting", status: "To do", owner: "[Owner]", date: "TBC" },
+    ]
+  },
+  {
+    label: "Document checklist",
+    color: "#BA7517",
+    items: [
+      { name: "Code of conduct policy", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Grievance policy", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Disciplinary policy", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Equal opportunity & diversity policy", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Casual employee contract template", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Part-time employee contract template", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Full-time employee contract template", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Fixed / maximum term contract template", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Sample payslip (de-identified, each cohort)", status: "To do", owner: "[Owner]", date: "TBC" },
+      { name: "Independent contractor agreement template", status: "To do", owner: "[Owner]", date: "TBC" },
+    ]
+  }
+];
+
+const expanded = [true, true, true];
+
+function badgeHtml(status) {
+  const map = { "To do": "badge-todo", "In progress": "badge-progress", "Done": "badge-done", "Blocked": "badge-blocked" };
+  return `<span class="badge ${map[status] || 'badge-todo'}">${status}</span>`;
+}
+
+function renderGroups() {
+  const c = document.getElementById('groupsContainer');
+  c.innerHTML = GROUPS.map((g, gi) => `
+    <div class="group-card">
+      <div class="group-header" onclick="toggleGroup(${gi})">
+        <div class="group-dot" style="background:${g.color}"></div>
+        <span class="group-label">${g.label}</span>
+        <span class="group-count">${g.items.length} items</span>
+        <i class="ti ti-chevron-down chevron" aria-hidden="true" id="chev-${gi}"></i>
+      </div>
+      <div class="group-items" id="group-items-${gi}" style="${expanded[gi] ? '' : 'display:none'}">
+        <div class="col-header">
+          <div class="col-header-name">Task</div>
+          <div class="col-header-status">Status</div>
+          <div class="col-header-owner">Owner</div>
+          <div class="col-header-date">Due date</div>
+        </div>
+        ${g.items.map(item => `
+          <div class="item-row">
+            <div class="item-name">${item.name}</div>
+            <div class="item-status">${badgeHtml(item.status)}</div>
+            <div class="item-owner">${item.owner}</div>
+            <div class="item-date">${item.date}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleGroup(gi) {
+  expanded[gi] = !expanded[gi];
+  const el = document.getElementById(`group-items-${gi}`);
+  const chev = document.getElementById(`chev-${gi}`);
+  el.style.display = expanded[gi] ? '' : 'none';
+  chev.style.transform = expanded[gi] ? '' : 'rotate(-90deg)';
+}
+
+async function createBoard() {
+  const boardName = document.getElementById('boardName').value.trim() || 'Enterprise Account Launch';
+  const btn = document.getElementById('createBtn');
+  const statusArea = document.getElementById('statusArea');
+
+  btn.disabled = true;
+  statusArea.className = 'status-area status-loading';
+  statusArea.style.display = 'flex';
+  statusArea.innerHTML = '<i class="ti ti-loader" aria-hidden="true"></i> Creating your board…';
+
+  try {
+    const prompt = `You are a monday.com API assistant. Use the monday.com MCP tool to create a board called "${boardName}" as a project board type.
+
+After creating the board, create exactly 3 groups with these names:
+1. "Agenda & meeting actions"
+2. "Project timeline milestones"  
+3. "Document checklist"
+
+Then add these items to each group:
+
+Group "Agenda & meeting actions":
+- Meeting purpose & introductions
+- Client overview & stakeholder mapping
+- TAS operations — scope & escalation protocols
+- Data import — confirm requirements & schedule
+- Communication & launch strategy
+- HR desktop audit — review engagement model
+- WHS audit process & indicative dates
+- Confirm action items & next meeting
+
+Group "Project timeline milestones":
+- Kick-off meeting
+- Data import finalisation
+- HR desktop audit complete
+- WHS on-site audit complete
+- Staff communication & launch
+- Post-launch review meeting
+
+Group "Document checklist":
+- Code of conduct policy
+- Grievance policy
+- Disciplinary policy
+- Equal opportunity & diversity policy
+- Casual employee contract template
+- Part-time employee contract template
+- Full-time employee contract template
+- Fixed / maximum term contract template
+- Sample payslip (de-identified, each cohort)
+- Independent contractor agreement template
+
+After everything is created, respond ONLY with a JSON object in this exact format (no other text):
+{"success": true, "boardId": "<id>", "boardUrl": "<url>"}
+
+If there is an error, respond ONLY with:
+{"success": false, "error": "<message>"}`;
+
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        mcp_servers: [{ type: "url", url: "https://mcp.monday.com/mcp", name: "monday-mcp" }],
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const textBlocks = data.content.filter(b => b.type === "text").map(b => b.text).join("");
+
+    let result;
+    try {
+      const jsonMatch = textBlocks.match(/\{[\s\S]*\}/);
+      result = JSON.parse(jsonMatch ? jsonMatch[0] : textBlocks);
+    } catch {
+      result = { success: false, error: textBlocks || "Unexpected response from API." };
+    }
+
+    if (result.success) {
+      statusArea.className = 'status-area status-success';
+      statusArea.style.display = 'flex';
+      const linkHtml = result.boardUrl
+        ? ` — <a class="board-link" href="${result.boardUrl}" target="_blank">open board <i class="ti ti-external-link" aria-hidden="true" style="font-size:13px;vertical-align:-1px"></i></a>`
+        : '';
+      statusArea.innerHTML = `<i class="ti ti-circle-check" aria-hidden="true"></i> Board created successfully${linkHtml}`;
+    } else {
+      throw new Error(result.error || "Board creation failed.");
+    }
+  } catch (err) {
+    statusArea.className = 'status-area status-error';
+    statusArea.style.display = 'flex';
+    statusArea.innerHTML = `<i class="ti ti-alert-circle" aria-hidden="true"></i> ${err.message}`;
+    btn.disabled = false;
+  }
+}
+
+renderGroups();
+</script>
